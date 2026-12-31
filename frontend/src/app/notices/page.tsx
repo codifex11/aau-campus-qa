@@ -264,7 +264,7 @@ export default function NoticesPage() {
                   >
                     {departments.map((d) => (
                       <option key={d.department_id} value={d.department_id}>
-                        {d.department_code} — {d.department_name}
+                        {d.department_code} - {d.department_name}
                       </option>
                     ))}
                   </select>
@@ -283,7 +283,7 @@ export default function NoticesPage() {
                   >
                     {courses.map((c) => (
                       <option key={c.course_id} value={c.course_id}>
-                        {c.course_code} — {c.course_name}
+                        {c.course_code} - {c.course_name}
                       </option>
                     ))}
                   </select>

@@ -120,7 +120,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Tile 2: Dark Tile 1 (#272729) — Verified Guidance */}
+        {/* Tile 2: Dark Tile 1 (#272729) - Verified Guidance */}
         <section className="tile tile-dark-1">
           <div className="container">
             <p className="tile-eyebrow">{t.features.items[0].tag}</p>
@@ -137,7 +137,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Tile 3: Parchment (#f5f5f7) — Bilingual Search */}
+        {/* Tile 3: Parchment (#f5f5f7) - Bilingual Search */}
         <section className="tile tile-parchment">
           <div className="container">
             <p className="tile-eyebrow">{t.features.items[1].tag}</p>
@@ -154,7 +154,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Tile 4: Dark Tile 2 (#2a2a2c) — Fair Reputation */}
+        {/* Tile 4: Dark Tile 2 (#2a2a2c) - Fair Reputation */}
         <section className="tile tile-dark-2">
           <div className="container">
             <p className="tile-eyebrow">{t.features.items[2].tag}</p>
@@ -197,7 +197,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Footer — Parchment #f5f5f7 */}
+      {/* Footer - Parchment #f5f5f7 */}
       <footer className="site-footer">
         <div className="container">
           <div className="footer-grid">

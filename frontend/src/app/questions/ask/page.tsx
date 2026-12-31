@@ -246,7 +246,7 @@ export default function AskQuestionPage() {
                       <option value="">{isAm ? "አጠቃላይ የካምፓስ አሰራር" : "General campus procedure"}</option>
                       {courses.map((c) => (
                         <option key={c.course_id} value={c.course_id}>
-                          {c.course_code} — {c.course_name}
+                          {c.course_code} - {c.course_name}
                         </option>
                       ))}
                     </select>

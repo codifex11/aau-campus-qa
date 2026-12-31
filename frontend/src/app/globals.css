@@ -1,5 +1,5 @@
 /* =====================================================================
-   AAU Campus Q&A Forum — Apple-design-analysis Design System (Trial)
+   AAU Campus Q&A Forum - Apple-design-analysis Design System (Trial)
    Strictly follows the attached Apple-design-analysis specification:
    - Single Action Blue (#0066cc) accent; #0071e3 focus; #2997ff on dark
    - SF Pro Display / SF Pro Text stack (Inter + ss03 fallback off-Apple)
@@ -45,13 +45,12 @@
   /* Single Signature Elevation (imagery resting on a surface ONLY) */
   --shadow-product: 3px 5px 30px 0 rgba(0, 0, 0, 0.22);
 
-  /* Typography (local/system stacks avoid build-time external font outages & save campus bandwidth) */
-  --font-inter: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Typography */
   --font-ethiopic: "Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", sans-serif;
   --font-jetbrains: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   --font-cormorant: Georgia, "Times New Roman", serif;
-  --font-display: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, var(--font-inter), var(--font-ethiopic), sans-serif;
-  --font-body: "SF Pro Text", system-ui, -apple-system, BlinkMacSystemFont, var(--font-inter), var(--font-ethiopic), sans-serif;
+  --font-display: var(--font-outfit), var(--font-ethiopic), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: var(--font-outfit), var(--font-ethiopic), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radii */

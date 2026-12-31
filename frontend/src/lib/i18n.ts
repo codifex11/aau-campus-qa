@@ -18,7 +18,7 @@ export const dictionaries = {
       eyebrow: "SCHOOL OF INFORMATION SCIENCE · ADDIS ABABA UNIVERSITY",
       title: "Trusted answers for every semester.",
       subtitle:
-        "One searchable campus hub for course questions, staff-verified procedures, add/drop dates, past exams, and shared student experience—in English and Amharic.",
+        "One searchable campus hub for course questions, staff-verified procedures, add/drop dates, past exams, and shared student experience, in English and Amharic.",
       primaryCta: "Explore questions",
       secondaryCta: "Sign up with AAU email",
     },
@@ -33,7 +33,7 @@ export const dictionaries = {
         {
           tag: "BILINGUAL",
           title: "English & Amharic Search",
-          body: "Find answers fast across English, Amharic spelling variants, and Latin transliterations—plus real-time similar question suggestions before you post.",
+          body: "Find answers fast across English, Amharic spelling variants, and Latin transliterations, plus real-time similar question suggestions before you post.",
         },
         {
           tag: "REPUTATION",
@@ -64,7 +64,7 @@ export const dictionaries = {
       eyebrow: "የኢንፎርሜሽን ሳይንስ ትምህርት ቤት · አዲስ አበባ ዩኒቨርሲቲ",
       title: "ለእያንዳንዱ ሴሚስተር የታመኑ መልሶች።",
       subtitle:
-        "ለኮርስ ጥያቄዎች፣ በሰራተኞች ለተረጋገጡ አሰራሮች፣ ለአድ/ድሮፕ ቀናት፣ ላለፉ ፈተናዎች እና ለተማሪዎች ልምድ አንድ የጋራ መድረክ—በአማርኛ እና በእንግሊዝኛ።",
+        "ለኮርስ ጥያቄዎች፣ በሰራተኞች ለተረጋገጡ አሰራሮች፣ ለአድ/ድሮፕ ቀናት፣ ላለፉ ፈተናዎች እና ለተማሪዎች ልምድ አንድ የጋራ መድረክ፣ በአማርኛ እና በእንግሊዝኛ።",
       primaryCta: "ጥያቄዎችን ይመልከቱ",
       secondaryCta: "በAAU ኢሜይል ይመዝገቡ",
     },

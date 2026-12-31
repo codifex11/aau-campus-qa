@@ -601,7 +601,7 @@ export default function QuestionDetailPage() {
                       revisions.map((r) => (
                         <div key={r.revision_id} className="revision-item">
                           <strong>{r.edited_by_name}</strong> ·{" "}
-                          {new Date(r.created_at).toLocaleString()} — {r.edit_summary}
+                          {new Date(r.created_at).toLocaleString()} - {r.edit_summary}
                         </div>
                       ))
                     )}
@@ -673,7 +673,7 @@ export default function QuestionDetailPage() {
                             )}
                             {(ans.verification?.status === "EXPIRED" || ans.verification?.status === "REVOKED") && (
                               <span className="badge-expired">
-                                ⚠ {ans.verification.status === "EXPIRED" ? "Expired — review needed" : "Revoked"}
+                                ⚠ {ans.verification.status === "EXPIRED" ? "Expired: review needed" : "Revoked"}
                               </span>
                             )}
                             {!ans.verification && (
@@ -955,7 +955,7 @@ export default function QuestionDetailPage() {
                                 revisions.map((r) => (
                                   <div key={r.revision_id} className="revision-item">
                                     <strong>{r.edited_by_name}</strong> ·{" "}
-                                    {new Date(r.created_at).toLocaleString()} — {r.edit_summary}
+                                    {new Date(r.created_at).toLocaleString()} - {r.edit_summary}
                                   </div>
                                 ))
                               )}

@@ -104,7 +104,7 @@ export default function NotificationsPage() {
             <div className="alert alert-info">{isAm ? "በመጫን ላይ…" : "Loading notifications…"}</div>
           ) : data.results.length === 0 ? (
             <div className="alert alert-info">
-              {isAm ? "ምንም ማሳወቂያ የለም።" : "You are all caught up — no notifications yet."}
+              {isAm ? "ምንም ማሳወቂያ የለም።" : "You are all caught up. No notifications yet."}
             </div>
           ) : (
             data.results.map((n) => (

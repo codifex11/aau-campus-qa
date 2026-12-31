@@ -108,7 +108,7 @@ export default function ResourcesPage() {
       setNotice(
         created.verification_status === "VERIFIED"
           ? `Uploaded & auto-verified (v${created.version_no}).`
-          : `Uploaded (v${created.version_no}) — pending staff verification.`
+          : `Uploaded (v${created.version_no}), pending staff verification.`
       );
       await loadResources();
     } catch (err) {
@@ -179,7 +179,7 @@ export default function ResourcesPage() {
               <option value="">All courses</option>
               {courses.map((c) => (
                 <option key={c.course_id} value={c.course_code}>
-                  {c.course_code} — {c.course_name}
+                  {c.course_code} - {c.course_name}
                 </option>
               ))}
             </select>
@@ -215,7 +215,7 @@ export default function ResourcesPage() {
                   >
                     {courses.map((c) => (
                       <option key={c.course_id} value={c.course_id}>
-                        {c.course_code} — {c.course_name}
+                        {c.course_code} - {c.course_name}
                       </option>
                     ))}
                   </select>

@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Outfit } from "next/font/google";
 
 import { AuthGate } from "@/components/AuthGate";
 import { SwRegister } from "@/components/SwRegister";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "AAU Campus Q&A Forum with Reputation",
@@ -21,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={outfit.variable}>
       <body>
         <SwRegister />
         <AuthProvider>

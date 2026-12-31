@@ -4,7 +4,7 @@ import React from "react";
 
 /**
  * Safe Markdown renderer supporting fenced code blocks (rendered in warm dark
- * `#181715` code-window cards), inline code, and bold text—without using
+ * `#181715` code-window cards), inline code, and bold text, without using
  * dangerouslySetInnerHTML (NFR-11 XSS prevention).
  */
 export function MarkdownBlock({ content }: { content: string }) {

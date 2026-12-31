@@ -31,40 +31,8 @@ export function SiteHeader() {
     router.push("/login");
   };
 
-  // Context label for frosted 52px sub-nav
-  const subTitle = pathname.startsWith("/questions")
-    ? isAm
-      ? "ጥያቄዎች"
-      : "Questions"
-    : pathname.startsWith("/notices")
-    ? isAm
-      ? "ማስታወቂያዎች"
-      : "Notices"
-    : pathname.startsWith("/admin")
-    ? isAm
-      ? "አስተዳደር"
-      : "Admin"
-    : ["/hub", "/experiences", "/resources", "/forms", "/deadlines", "/planner"].some((p) =>
-        pathname.startsWith(p)
-      )
-    ? isAm
-      ? "ማዕከል"
-      : "Academic Hub"
-    : pathname.startsWith("/profile")
-    ? isAm
-      ? "መገለጫ"
-      : "Profile"
-    : pathname.startsWith("/notifications")
-    ? isAm
-      ? "ማሳወቂያዎች"
-      : "Notifications"
-    : isAm
-    ? "AAU ጥያቄና መልስ"
-    : "Campus Q&A";
-
   return (
     <div className="header-stack">
-      {/* Row 1: Ultra-thin 44px Pure Black Global Nav */}
       <header className="global-nav">
         <div className="global-nav-inner">
           <Link href={user ? "/" : "/register"} className="brand-link">
@@ -211,34 +179,6 @@ export function SiteHeader() {
           </div>
         </div>
       </header>
-
-      {/* Row 2: Frosted Parchment Sub-Nav (shown only to signed-in users) */}
-      {user && (
-        <div className="sub-nav-frosted">
-          <div className="sub-nav-inner">
-            <span className="sub-nav-title">{subTitle}</span>
-            <div className="sub-nav-right">
-              <div className="sub-nav-links">
-                <Link href="/experiences" aria-current={pathname === "/experiences" ? "page" : undefined}>
-                  {isAm ? "ልምዶች" : "Experiences"}
-                </Link>
-                <Link href="/resources" aria-current={pathname === "/resources" ? "page" : undefined}>
-                  {isAm ? "መርጃዎች" : "Resources"}
-                </Link>
-                <Link href="/deadlines" aria-current={pathname === "/deadlines" ? "page" : undefined}>
-                  {isAm ? "ቀነ-ገደቦች" : "Deadlines"}
-                </Link>
-                <Link href="/planner" aria-current={pathname === "/planner" ? "page" : undefined}>
-                  {isAm ? "እቅድ" : "Planner"}
-                </Link>
-              </div>
-              <Link href="/questions/ask" className="btn btn-primary btn-sm">
-                {t.nav.askQuestion}
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

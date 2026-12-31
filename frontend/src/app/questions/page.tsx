@@ -182,7 +182,7 @@ export default function QuestionsPage() {
                 <option value="">{isAm ? "ሁሉም ኮርሶች" : "All courses"}</option>
                 {courses.map((c) => (
                   <option key={c.course_id} value={c.course_code}>
-                    {c.course_code} — {c.course_name}
+                    {c.course_code} - {c.course_name}
                   </option>
                 ))}
               </select>

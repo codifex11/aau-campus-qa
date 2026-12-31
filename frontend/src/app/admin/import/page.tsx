@@ -291,8 +291,8 @@ export default function AdminImportPage() {
                                       p.title
                                     )}
                                   </td>
-                                  <td>{p.course_code || "—"}</td>
-                                  <td>{p.tags.join(", ") || "—"}</td>
+                                  <td>{p.course_code || "-"}</td>
+                                  <td>{p.tags.join(", ") || "-"}</td>
                                   <td>
                                     <span
                                       className={
