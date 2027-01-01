@@ -1,6 +1,6 @@
 // Minimal offline-first Service Worker for AAU Campus Q&A PWA (NFR-03)
 // Caches only static shell assets; NEVER caches private API responses.
-const CACHE_NAME = "aau-campus-qa-shell-v4";
+const CACHE_NAME = "aau-campus-qa-shell-v5";
 const SHELL_ASSETS = ["/register", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

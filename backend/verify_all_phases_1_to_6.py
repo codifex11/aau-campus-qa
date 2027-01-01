@@ -146,11 +146,19 @@ def main():
         check("GET /api/v1/departments/ contains IS", r.status_code == 200 and any(d["department_code"] == "IS" for d in r.data))
         dept_is = Department.objects.get(department_code="IS")
 
-        r = anon_client.get("/api/v1/courses/")
+        # Content needs sign-in; only sign-up helpers and health stay public
+        for path in ("/api/v1/questions/", "/api/v1/search/?q=registration", "/api/v1/search/similar/?title=registration",
+                     "/api/v1/courses/", "/api/v1/tags/", "/api/v1/notices/", "/api/v1/experiences/",
+                     "/api/v1/resources/", "/api/v1/forms/templates/", "/api/v1/deadlines/", "/api/v1/planner/"):
+            code = anon_client.get(path).status_code
+            check(f"Signed-out {path} denied ({code})", code in (401, 403))
+        reader = client_for(make_user(tag, "reader", UserRole.STUDENT, dept_is))
+
+        r = reader.get("/api/v1/courses/")
         check("GET /api/v1/courses/ >= 8 seeded", r.status_code == 200 and len(r.data) >= 8, f"got {len(r.data)}")
         course_is = Course.objects.filter(department=dept_is).first()
 
-        r = anon_client.get("/api/v1/tags/")
+        r = reader.get("/api/v1/tags/")
         check("GET /api/v1/tags/ >= 10 seeded", r.status_code == 200 and len(r.data) >= 10, f"got {len(r.data)}")
 
         # Create a temporary second department to verify cross-department RBAC scoping
@@ -469,20 +477,20 @@ def main():
         check("Latin-Amharic alias expands 'mezgeba' -> registration/ምዝገባ", "registration" in norm_mez or "ምዝገባ" in norm_mez, norm_mez)
 
         # Search endpoint with English, Latin-Amharic & filters
-        r = anon_client.get(f"/api/v1/search/?q=registration&tag=registration&status=accepted")
+        r = reader.get(f"/api/v1/search/?q=registration&tag=registration&status=accepted")
         check("Bilingual search finds accepted registration question", r.status_code == 200 and any(x["question_id"] == qid for x in r.data["results"]), str(r.data))
         check("Search returns latency_ms and mode", "latency_ms" in r.data and r.data["mode"] in ("keyword_trigram", "hybrid_semantic"))
 
-        r = anon_client.get("/api/v1/search/?q=ምዝገባ")
+        r = reader.get("/api/v1/search/?q=ምዝገባ")
         check("Amharic query 'ምዝገባ' matches English/alias question", r.status_code == 200 and any(x["question_id"] == qid for x in r.data["results"]), f"norm={r.data.get('normalized_query')}, count={r.data.get('count')}")
 
         # Similar questions endpoint (top <= 3, fast)
-        r = anon_client.get(f"/api/v1/search/similar/?title=course+registration+mezgeba+{tag}")
+        r = reader.get(f"/api/v1/search/similar/?title=course+registration+mezgeba+{tag}")
         check("Similar questions returns <=3 items", r.status_code == 200 and 1 <= len(r.data["results"]) <= 3, str(r.data))
         check("Similar questions latency < 250ms", r.data.get("latency_ms", 9999) < 250, f"latency={r.data.get('latency_ms')}ms")
 
         # Short query returns empty gracefully
-        r = anon_client.get("/api/v1/search/similar/?title=hi")
+        r = reader.get("/api/v1/search/similar/?title=hi")
         check("Short similar query returns empty list (mode=none)", r.status_code == 200 and r.data["results"] == [] and r.data["mode"] == "none")
 
         # Management command graceful execution (NFR-20)
@@ -546,7 +554,7 @@ def main():
             scope_type="DEPARTMENT", department=dept_is, is_pinned=False, expires_at=timezone.localdate() - timedelta(days=5), created_by=sys_admin,
         )
         created_notices.append(exp_n.notice_id)
-        check("Expired notice hidden from public", not any(x["notice_id"] == exp_n.notice_id for x in anon_client.get("/api/v1/notices/").data))
+        check("Expired notice hidden from public", not any(x["notice_id"] == exp_n.notice_id for x in reader.get("/api/v1/notices/").data))
         check("Expired notice visible to staff with include_expired=1", any(x["notice_id"] == exp_n.notice_id for x in cadm.get("/api/v1/notices/?include_expired=1").data))
 
         # Notifications cross-user read isolation
@@ -592,8 +600,8 @@ def main():
             {"status": "RESOLVED", "hide_question": True},
             format="json",
         )
-        check("Hidden question excluded from detail (404)", anon_client.get(f"/api/v1/questions/{qid}/").status_code == 404)
-        check("Hidden question excluded from search", not any(x["question_id"] == qid for x in anon_client.get(f"/api/v1/search/?q={tag}").data["results"]))
+        check("Hidden question excluded from detail (404)", reader.get(f"/api/v1/questions/{qid}/").status_code == 404)
+        check("Hidden question excluded from search", not any(x["question_id"] == qid for x in reader.get(f"/api/v1/search/?q={tag}").data["results"]))
 
         # CSV export
         r_csv = cadm.get("/api/v1/moderation/flags/export/")

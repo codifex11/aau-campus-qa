@@ -7,7 +7,6 @@ from django.db.models import F, Max, Q
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -78,7 +77,7 @@ class ExperienceListCreateView(APIView):
     authentication_classes = [SignedTokenAuthentication]
 
     def get_permissions(self):
-        return [IsActiveAppUser()] if self.request.method == "POST" else [AllowAny()]
+        return [IsActiveAppUser()] if self.request.method == "POST" else [IsActiveAppUser()]
 
     def get(self, request):
         qs = AcademicExperience.objects.select_related("course", "user")
@@ -187,7 +186,7 @@ class CourseResourceListCreateView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
-        return [IsActiveAppUser()] if self.request.method == "POST" else [AllowAny()]
+        return [IsActiveAppUser()] if self.request.method == "POST" else [IsActiveAppUser()]
 
     def get(self, request):
         user = request.user
@@ -325,7 +324,7 @@ class CourseResourceDownloadView(APIView):
     """Protected resource download enforcing VERIFIED / owner / same-dept staff rules (NFR-11)."""
 
     authentication_classes = [SignedTokenAuthentication]
-    permission_classes = [AllowAny]
+    permission_classes = [IsActiveAppUser]
 
     def get(self, request, resource_id: int):
         import mimetypes
@@ -419,7 +418,7 @@ class FormTemplateListCreateView(APIView):
     authentication_classes = [SignedTokenAuthentication]
 
     def get_permissions(self):
-        return [IsDeptOrSystemAdmin()] if self.request.method == "POST" else [AllowAny()]
+        return [IsDeptOrSystemAdmin()] if self.request.method == "POST" else [IsActiveAppUser()]
 
     def get(self, request):
         qs = FormTemplate.objects.select_related("department").filter(is_active=True)
@@ -638,7 +637,7 @@ class DeadlineListCreateView(APIView):
     authentication_classes = [SignedTokenAuthentication]
 
     def get_permissions(self):
-        return [IsInstructorOrAdmin()] if self.request.method == "POST" else [AllowAny()]
+        return [IsInstructorOrAdmin()] if self.request.method == "POST" else [IsActiveAppUser()]
 
     def get(self, request):
         qs = Deadline.objects.select_related("department", "course", "created_by")
@@ -848,7 +847,7 @@ class DispatchRemindersView(APIView):
 
 class PlannerOverviewView(APIView):
     authentication_classes = [SignedTokenAuthentication]
-    permission_classes = [AllowAny]
+    permission_classes = [IsActiveAppUser]
 
     def get(self, request):
         dept = (request.query_params.get("department") or "").strip()

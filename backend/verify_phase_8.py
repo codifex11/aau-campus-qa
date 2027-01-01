@@ -129,7 +129,7 @@ def main():
         check("Peer upvote increments count (1)", r_up.status_code == 200 and r_up.data["upvote_count"] == 1)
         check("Duplicate upvote rejected (409)", cb.post(f"/api/v1/experiences/{exp_id}/upvote/").status_code == 409)
         check("Non-owner delete blocked (403)", cb.delete(f"/api/v1/experiences/{exp_id}/").status_code == 403)
-        check("Filter by course returns entry", any(x["experience_id"] == exp_id for x in anon.get("/api/v1/experiences/?course=INFS2011").data))
+        check("Filter by course returns entry", any(x["experience_id"] == exp_id for x in cb.get("/api/v1/experiences/?course=INFS2011").data))
         check("Owner delete succeeds (204)", ca.delete(f"/api/v1/experiences/{exp_id}/").status_code == 204)
         created_exp_ids.clear()
 
@@ -148,7 +148,7 @@ def main():
         created_res_ids.append(rid1)
         saved_files.append(Path("backend/media") / r1.data["file_url"].lstrip("/").replace("media/", "", 1))
 
-        check("PENDING resource hidden from anonymous public GET", not any(x["resource_id"] == rid1 for x in anon.get("/api/v1/resources/").data))
+        check("PENDING resource hidden from another student", not any(x["resource_id"] == rid1 for x in cb.get("/api/v1/resources/").data))
         check("PENDING resource visible to uploader", any(x["resource_id"] == rid1 for x in ca.get("/api/v1/resources/").data))
 
         pdf2 = SimpleUploadedFile("exam_v2.pdf", b"%PDF-1.4\n%test exam v2\n", content_type="application/pdf")
@@ -166,12 +166,12 @@ def main():
         check("Cross-dept DEPT_ADMIN cannot verify resource (403)", cda.post(f"/api/v1/resources/{rid1}/review/", {"status": "VERIFIED"}, format="json").status_code == 403)
         r_ver = cins.post(f"/api/v1/resources/{rid1}/review/", {"status": "VERIFIED"}, format="json")
         check("Instructor verifies resource (200)", r_ver.status_code == 200 and r_ver.data["verification_status"] == "VERIFIED")
-        check("VERIFIED resource now visible publicly", any(x["resource_id"] == rid1 for x in anon.get("/api/v1/resources/").data))
+        check("VERIFIED resource now visible to other students", any(x["resource_id"] == rid1 for x in cb.get("/api/v1/resources/").data))
         r_wd = ca.post(f"/api/v1/resources/{rid2}/withdraw/")
         check("Uploader withdraws own resource", r_wd.status_code == 200 and r_wd.data["verification_status"] == "WITHDRAWN")
 
         print("\n=== 3. Guided Forms & UUID Verification (FR-30..32) ===")
-        tpls = anon.get("/api/v1/forms/templates/").data
+        tpls = cb.get("/api/v1/forms/templates/").data
         check("Seeded form templates returned publicly (>=4)", len(tpls) >= 4, str(len(tpls)))
         tpl_id = tpls[0]["template_id"]
         r_sub = ca.post(

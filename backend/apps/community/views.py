@@ -6,7 +6,6 @@ from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -174,7 +173,7 @@ class OfficialNoticeListCreateView(APIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsInstructorOrAdmin()]
-        return [AllowAny()]
+        return [IsActiveAppUser()]
 
     def get(self, request):
         today = timezone.localdate()

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { GuideContent } from "@/components/Guide";
 import { PasswordToggleIcon } from "@/components/PasswordToggleIcon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { safeNext } from "@/lib/routes";
 
 interface Department {
   department_id: number;
@@ -38,6 +40,13 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+    if (next) setLoginHref(`/login?next=${encodeURIComponent(next)}`);
+  }, []);
 
   useEffect(() => {
     apiRequest<Department[]>("/departments/")
@@ -170,7 +179,7 @@ export default function RegisterPage() {
   return (
     <>
       <SiteHeader />
-      <main className="auth-shell">
+      <main className="auth-shell auth-shell-stack">
         <div className="auth-card auth-card-wide">
           <div className="auth-header">
             <div className="auth-mark" aria-hidden="true">
@@ -304,7 +313,7 @@ export default function RegisterPage() {
                   autoCapitalize="none"
                   spellCheck={false}
                   enterKeyHint="next"
-                  placeholder="name@aau.edu.et"
+                  placeholder="Your AAU email (@aau.edu.et)"
                   required
                   className="text-input"
                   value={email}
@@ -455,7 +464,7 @@ export default function RegisterPage() {
                 </button>
                 <span>
                   {isAm ? "ቀድሞውኑ ተረጋግጠዋል? " : "Already verified? "}
-                  <Link href="/login" className="auth-inline-link" style={{ fontWeight: 600 }}>
+                  <Link href={loginHref} className="auth-inline-link" style={{ fontWeight: 600 }}>
                     {isAm ? "ይግቡ" : "Sign in"}
                   </Link>
                 </span>
@@ -482,7 +491,7 @@ export default function RegisterPage() {
                     autoComplete="username"
                     spellCheck={false}
                     required
-                    placeholder="name@aau.edu.et"
+                    placeholder="Your AAU email (@aau.edu.et)"
                     className="text-input"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -554,12 +563,21 @@ export default function RegisterPage() {
                     : "Staff accounts stay pending until a System Administrator approves them."}
                 </div>
               )}
-              <Link href="/login" className="btn btn-primary auth-submit">
+              <Link href={loginHref} className="btn btn-primary auth-submit">
                 {isAm ? "ወደ መግቢያ ሂድ" : "Go to sign in"}
               </Link>
             </div>
           )}
         </div>
+
+        {step === "register" && (
+          <section className="auth-card auth-card-wide" aria-labelledby="guide-title">
+            <h2 id="guide-title" className="guide-title">
+              {isAm ? "እንዴት ነው የሚሠራው?" : "How it works"}
+            </h2>
+            <GuideContent />
+          </section>
+        )}
       </main>
     </>
   );
