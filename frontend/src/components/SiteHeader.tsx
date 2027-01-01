@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { GuideButton } from "@/components/Guide";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dictionaries } from "@/lib/i18n";
@@ -11,7 +12,6 @@ import { dictionaries } from "@/lib/i18n";
 export function SiteHeader() {
   const { user, locale, toggleLocale, signOut } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const t = dictionaries[locale];
   const isAm = locale === "am";
   const [unreadCount, setUnreadCount] = useState(0);
@@ -28,7 +28,8 @@ export function SiteHeader() {
 
   const handleSignOut = async () => {
     await signOut();
-    router.push("/login");
+    // A full load also drops any list state kept for the previous account.
+    window.location.assign("/login");
   };
 
   // Context label for frosted 52px sub-nav
@@ -72,12 +73,12 @@ export function SiteHeader() {
               <path
                 d="M14 50L32 10L50 50"
                 fill="none"
-                stroke="#ffffff"
+                stroke="currentColor"
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <path d="M21 38H43" stroke="#ffffff" strokeWidth="6" strokeLinecap="round" />
+              <path d="M21 38H43" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
             </svg>
             <span>{isAm ? "AAU" : "AAU Q&A"}</span>
           </Link>
@@ -192,6 +193,7 @@ export function SiteHeader() {
           )}
 
           <div className="nav-actions">
+            <GuideButton className="btn-lang-nav btn-guide" />
             <button type="button" className="btn-lang-nav" onClick={toggleLocale}>
               {t.nav.langToggleLabel}
             </button>

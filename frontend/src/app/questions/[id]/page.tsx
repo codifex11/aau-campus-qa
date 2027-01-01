@@ -8,6 +8,7 @@ import { MarkdownBlock } from "@/components/MarkdownBlock";
 import { SiteHeader } from "@/components/SiteHeader";
 import { API_BASE_URL, ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { markReturning } from "@/lib/listMemory";
 
 interface AuthorInfo {
   user_id: number | null;
@@ -357,7 +358,7 @@ export default function QuestionDetailPage() {
       <main className="page-shell">
         <div className="container" style={{ maxInlineSize: 920 }}>
           <div style={{ marginBlockEnd: "1rem" }}>
-            <Link href="/questions" className="text-link-coral">
+            <Link href="/questions" className="text-link-coral" onClick={markReturning}>
               ← {isAm ? "ወደ ጥያቄዎች ተመለስ" : "Back to questions"}
             </Link>
           </div>

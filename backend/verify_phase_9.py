@@ -110,18 +110,18 @@ def main():
     check("Global reputation_points == SUM(reputation_log)", mismatches == 0, f"{mismatches} mismatches")
 
     # Bilingual search sanity on seeded pilot FAQs
-    r_en = client.get("/api/v1/search/?q=registration")
-    r_am = client.get("/api/v1/search/?q=ምዝገባ")
+    r_en = admin_client.get("/api/v1/search/?q=registration")
+    r_am = admin_client.get("/api/v1/search/?q=ምዝገባ")
     check("English search returns seeded FAQs", r_en.status_code == 200 and r_en.data["count"] >= 5, str(r_en.data.get("count")))
     check("Amharic search returns seeded FAQs", r_am.status_code == 200 and r_am.data["count"] >= 1, str(r_am.data.get("count")))
 
     print("\n=== 3. Performance Benchmarks (15 runs each, live PostgreSQL 19) ===")
-    bench(client, "GET /api/v1/health/", "/api/v1/health/", p95_limit_ms=100)
-    bench(client, "GET /api/v1/questions/", "/api/v1/questions/", p95_limit_ms=250)
-    bench(client, "GET /api/v1/search/?q=registration", "/api/v1/search/?q=registration", p95_limit_ms=300)
-    bench(client, "GET /api/v1/search/?q=ምዝገባ", "/api/v1/search/?q=ምዝገባ", p95_limit_ms=300)
-    bench(client, "GET /api/v1/search/similar/", "/api/v1/search/similar/?title=how+to+register+for+semester+courses", p95_limit_ms=200)
-    bench(client, "GET /api/v1/planner/", "/api/v1/planner/?curriculum_version=2026", p95_limit_ms=200)
+    bench(admin_client, "GET /api/v1/health/", "/api/v1/health/", p95_limit_ms=100)
+    bench(admin_client, "GET /api/v1/questions/", "/api/v1/questions/", p95_limit_ms=250)
+    bench(admin_client, "GET /api/v1/search/?q=registration", "/api/v1/search/?q=registration", p95_limit_ms=300)
+    bench(admin_client, "GET /api/v1/search/?q=ምዝገባ", "/api/v1/search/?q=ምዝገባ", p95_limit_ms=300)
+    bench(admin_client, "GET /api/v1/search/similar/", "/api/v1/search/similar/?title=how+to+register+for+semester+courses", p95_limit_ms=200)
+    bench(admin_client, "GET /api/v1/planner/", "/api/v1/planner/?curriculum_version=2026", p95_limit_ms=200)
     if admin:
         bench(admin_client, "GET /api/v1/admin/analytics/", "/api/v1/admin/analytics/", p95_limit_ms=1000)
 
@@ -156,7 +156,7 @@ def main():
 
     # NFR-11 Diagram media endpoint rejects traversal & /media/resources/ is no longer exposed
     check("Diagram endpoint blocks invalid/traversal filename (404)",
-          client.get("/api/v1/media/diagrams/..secret.pdf").status_code == 404)
+          admin_client.get("/api/v1/media/diagrams/..secret.pdf").status_code == 404)
     check("Raw /media/resources/ endpoint not exposed (404)",
           client.get("/media/resources/nonexistent.pdf").status_code == 404)
 

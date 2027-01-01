@@ -3,6 +3,8 @@ import logging
 from django.core.cache import caches
 from django.db import connection
 from django.utils import timezone
+from apps.accounts.auth import SignedTokenAuthentication
+from apps.accounts.permissions import IsActiveAppUser
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
@@ -83,6 +85,8 @@ class DepartmentListView(generics.ListAPIView):
 
 
 class CourseListView(generics.ListAPIView):
+    authentication_classes = [SignedTokenAuthentication]
+    permission_classes = [IsActiveAppUser]
     """List courses, optionally filtered by ?department=IS."""
 
     serializer_class = CourseSerializer
@@ -104,6 +108,8 @@ class CourseListView(generics.ListAPIView):
 
 
 class TagListView(generics.ListAPIView):
+    authentication_classes = [SignedTokenAuthentication]
+    permission_classes = [IsActiveAppUser]
     """List procedure and academic topic tags."""
 
     queryset = Tag.objects.all()

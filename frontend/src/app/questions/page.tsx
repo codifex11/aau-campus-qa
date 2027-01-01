@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { QuestionCard, type QuestionSummary } from "@/components/QuestionCard";
 import { SiteHeader } from "@/components/SiteHeader";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { clearReturning, restoreList, saveList } from "@/lib/listMemory";
 
 interface Course {
   course_id: number;
@@ -18,33 +20,17 @@ interface Tag {
   tag_name: string;
 }
 
-interface QuestionSummary {
-  question_id: number;
-  title: string;
-  body_markdown: string;
-  is_anonymous: boolean;
-  date_posted: string;
-  department_code: string;
-  course_code: string | null;
-  tags: string[];
-  answer_count: number;
-  has_accepted: boolean;
-  author: {
-    full_name: string;
-    role: string;
-    is_anonymous_masked: boolean;
-  };
-}
-
 interface SearchResponse {
   count: number;
+  next?: string | null;
+  has_more?: boolean;
   mode?: string;
   latency_ms?: number;
   results: QuestionSummary[];
 }
 
 export default function QuestionsPage() {
-  const { locale, user } = useAuth();
+  const { locale } = useAuth();
   const isAm = locale === "am";
 
   const [questions, setQuestions] = useState<QuestionSummary[]>([]);
@@ -52,12 +38,20 @@ export default function QuestionsPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
 
-  const [query, setQuery] = useState("");
-  const [courseFilter, setCourseFilter] = useState("");
-  const [tagFilter, setTagFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [restored] = useState(restoreList);
+  const pendingRestore = useRef(restored);
+  const [query, setQuery] = useState(restored?.query ?? "");
+  const [courseFilter, setCourseFilter] = useState(restored?.course ?? "");
+  const [tagFilter, setTagFilter] = useState(restored?.tag ?? "");
+  const [statusFilter, setStatusFilter] = useState(restored?.status ?? "all");
+  const [hasMoreResults, setHasMoreResults] = useState(false);
+  const searchLimit = useRef(25);
   const [searchMeta, setSearchMeta] = useState<{ mode: string; latencyMs: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [nextPage, setNextPage] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const listParams = useRef("");
+  const pagesLoaded = useRef(1);
   const [pinnedNotices, setPinnedNotices] = useState<
     { notice_id: number; title: string; notice_type: string; expires_at: string; department_code: string | null }[]
   >([]);
@@ -72,8 +66,20 @@ export default function QuestionsPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => clearReturning, []);
+
+  // Read after mount: during a client-side navigation the address bar updates late.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q && !pendingRestore.current) setQuery(q);
+  }, []);
+
   const fetchQuestions = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
+    setNextPage(null);
+    setHasMoreResults(false);
+    const restore = pendingRestore.current;
+    searchLimit.current = restore?.searchLimit ?? 25;
     try {
       const params = new URLSearchParams();
       if (courseFilter) params.set("course", courseFilter);
@@ -82,7 +88,10 @@ export default function QuestionsPage() {
 
       if (query.trim()) {
         params.set("q", query.trim());
+        listParams.current = params.toString();
+        params.set("limit", String(searchLimit.current));
         const data = await apiRequest<SearchResponse>(`/search/?${params.toString()}`, { signal });
+        setHasMoreResults(Boolean(data.has_more));
         setQuestions(data.results);
         setTotalCount(data.count);
         setSearchMeta(
@@ -92,9 +101,22 @@ export default function QuestionsPage() {
         );
       } else {
         const data = await apiRequest<SearchResponse>(`/questions/?${params.toString()}`, { signal });
-        setQuestions(data.results);
+        let results = data.results;
+        let next = data.next ? 2 : null;
+        while (restore && next && next <= restore.pages) {
+          const page = await apiRequest<SearchResponse>(
+            `/questions/?${params.toString()}${params.toString() ? "&" : ""}page=${next}`,
+            { signal }
+          );
+          results = [...results, ...page.results];
+          next = page.next ? next + 1 : null;
+        }
+        setQuestions(results);
         setTotalCount(data.count);
         setSearchMeta(null);
+        setNextPage(next);
+        listParams.current = params.toString();
+        pagesLoaded.current = next ? next - 1 : restore?.pages ?? 1;
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
@@ -118,6 +140,67 @@ export default function QuestionsPage() {
     };
   }, [fetchQuestions, query]);
 
+  const loadMore = async () => {
+    if (!nextPage) return;
+    const requested = listParams.current;
+    const params = new URLSearchParams(requested);
+    params.set("page", String(nextPage));
+    setLoadingMore(true);
+    try {
+      const data = await apiRequest<SearchResponse>(`/questions/?${params.toString()}`);
+      if (requested !== listParams.current) return;
+      setQuestions((current) => {
+        const seen = new Set(current.map((q) => q.question_id));
+        return [...current, ...data.results.filter((q) => !seen.has(q.question_id))];
+      });
+      setNextPage(data.next ? nextPage + 1 : null);
+      pagesLoaded.current = nextPage;
+    } catch {
+      // keep the current list so the button can be tried again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    const restore = pendingRestore.current;
+    if (!loading && restore) {
+      pendingRestore.current = null;
+      requestAnimationFrame(() => window.scrollTo(0, restore.scrollY));
+    }
+  }, [loading]);
+
+  const remember = () =>
+    saveList({
+      query,
+      course: courseFilter,
+      tag: tagFilter,
+      status: statusFilter,
+      pages: pagesLoaded.current,
+      searchLimit: searchLimit.current,
+      scrollY: window.scrollY,
+    });
+
+  const showMoreResults = async () => {
+    const requested = listParams.current;
+    const limit = Math.min(searchLimit.current + 25, 100);
+    const params = new URLSearchParams(requested);
+    params.set("limit", String(limit));
+    setLoadingMore(true);
+    try {
+      const data = await apiRequest<SearchResponse>(`/search/?${params.toString()}`);
+      if (requested !== listParams.current) return;
+      searchLimit.current = limit;
+      setQuestions(data.results);
+      setTotalCount(data.count);
+      setHasMoreResults(Boolean(data.has_more));
+    } catch {
+      // keep the current results so the button can be tried again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   return (
     <>
       <SiteHeader />
@@ -135,7 +218,7 @@ export default function QuestionsPage() {
                   : "Browse and filter by course, procedure tag, or answer status."}
               </p>
             </div>
-            <Link href={user ? "/questions/ask" : "/login"} className="btn btn-primary">
+            <Link href="/questions/ask" className="btn btn-primary">
               {isAm ? "ጥያቄ ጠይቅ" : "Ask a question"}
             </Link>
           </div>
@@ -239,44 +322,34 @@ export default function QuestionsPage() {
                   ? "የመጀመሪያውን ጥያቄ በመጠየቅ ውይይቱን ይጀምሩ።"
                   : "Be the first to start a helpful thread for the School of Information Science."}
               </p>
-              <Link href={user ? "/questions/ask" : "/register"} className="btn btn-primary">
+              <Link href="/questions/ask" className="btn btn-primary">
                 {isAm ? "ጥያቄ ጠይቅ" : "Ask the first question"}
               </Link>
             </div>
           ) : (
             <div className="question-list">
               {questions.map((q) => (
-                <Link key={q.question_id} href={`/questions/${q.question_id}`} className="question-card">
-                  <div className="meta-row">
-                    <span className="badge-pill">{q.department_code}</span>
-                    {q.course_code && <span className="badge-pill">{q.course_code}</span>}
-                    {q.has_accepted && (
-                      <span className="badge-accepted">
-                        {isAm ? "ተቀባይነት ያለው መልስ" : "Accepted"}
-                      </span>
-                    )}
-                    <span>
-                      {q.answer_count} {isAm ? "መልሶች" : q.answer_count === 1 ? "answer" : "answers"}
-                    </span>
-                  </div>
-
-                  <h2 className="question-card-title">{q.title}</h2>
-                  <p className="question-card-excerpt">{q.body_markdown}</p>
-
-                  <div className="meta-row" style={{ justifyContent: "space-between" }}>
-                    <div className="tag-chip-row">
-                      {q.tags.map((tagName) => (
-                        <span key={tagName} className="tag-chip">
-                          #{tagName}
-                        </span>
-                      ))}
-                    </div>
-                    <span>
-                      {q.author.full_name} · {new Date(q.date_posted).toLocaleDateString()}
-                    </span>
-                  </div>
-                </Link>
+                <QuestionCard key={q.question_id} question={q} isAm={isAm} onOpen={remember} />
               ))}
+            </div>
+          )}
+
+          {!loading && nextPage && (
+            <div style={{ textAlign: "center", marginBlockStart: 24 }}>
+              <p className="page-subtitle">
+                {isAm ? `${totalCount} ውስጥ ${questions.length}` : `Showing ${questions.length} of ${totalCount}`}
+              </p>
+              <button type="button" className="btn btn-primary" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? (isAm ? "በመጫን ላይ…" : "Loading…") : isAm ? "ተጨማሪ ጫን" : "Load more"}
+              </button>
+            </div>
+          )}
+
+          {!loading && hasMoreResults && (
+            <div style={{ textAlign: "center", marginBlockStart: 24 }}>
+              <button type="button" className="btn btn-primary" onClick={showMoreResults} disabled={loadingMore}>
+                {loadingMore ? (isAm ? "በመጫን ላይ…" : "Loading…") : isAm ? "ተጨማሪ ውጤቶች" : "Show more results"}
+              </button>
             </div>
           )}
         </div>

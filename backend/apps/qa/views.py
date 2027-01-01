@@ -5,7 +5,6 @@ from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,6 +12,7 @@ from apps.accounts.auth import SignedTokenAuthentication
 from apps.accounts.models import UserRole
 from apps.accounts.permissions import IsActiveAppUser
 from apps.core.models import Course, Tag
+from apps.reputation.models import Verification, VerificationStatus
 
 from .helpers import build_search_text, check_posting_limit, is_likely_spam, validate_and_save_diagram
 from .models import Answer, PostRevision, Question, QuestionFollow, QuestionStatus, QuestionTag
@@ -56,7 +56,7 @@ class QuestionListCreateView(generics.ListAPIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsActiveAppUser()]
-        return [AllowAny()]
+        return [IsActiveAppUser()]
 
     def get_queryset(self):
         accepted_sub = Answer.objects.filter(question_id=OuterRef("pk"), is_accepted=True)
@@ -64,7 +64,11 @@ class QuestionListCreateView(generics.ListAPIView):
             Question.objects.exclude(status=QuestionStatus.HIDDEN)
             .select_related("user", "department", "course")
             .prefetch_related("tags")
-            .annotate(answer_count=Count("answers"), has_accepted=Exists(accepted_sub))
+            .annotate(
+                answer_count=Count("answers"),
+                has_accepted=Exists(accepted_sub),
+                has_verified=Exists(Verification.objects.filter(answer__question_id=OuterRef("pk"), status=VerificationStatus.VERIFIED)),
+            )
         )
 
         params = self.request.query_params
@@ -87,6 +91,11 @@ class QuestionListCreateView(generics.ListAPIView):
             qs = qs.filter(answer_count__gt=0)
         elif status_filter == "accepted":
             qs = qs.filter(has_accepted=True)
+        elif status_filter == "verified":
+            verified_sub = Verification.objects.filter(
+                answer__question_id=OuterRef("pk"), status=VerificationStatus.VERIFIED
+            )
+            qs = qs.filter(Exists(verified_sub))
 
         q = (params.get("q") or "").strip()
         if q:
@@ -176,7 +185,7 @@ class QuestionDetailView(APIView):
     def get_permissions(self):
         if self.request.method == "PATCH":
             return [IsActiveAppUser()]
-        return [AllowAny()]
+        return [IsActiveAppUser()]
 
     def get(self, request, question_id: int):
         accepted_sub = Answer.objects.filter(question_id=OuterRef("pk"), is_accepted=True)
@@ -184,7 +193,11 @@ class QuestionDetailView(APIView):
             Question.objects.exclude(status=QuestionStatus.HIDDEN)
             .select_related("user", "department", "course")
             .prefetch_related("tags")
-            .annotate(answer_count=Count("answers"), has_accepted=Exists(accepted_sub))
+            .annotate(
+                answer_count=Count("answers"),
+                has_accepted=Exists(accepted_sub),
+                has_verified=Exists(Verification.objects.filter(answer__question_id=OuterRef("pk"), status=VerificationStatus.VERIFIED)),
+            )
             .filter(pk=question_id)
             .first()
         )
@@ -267,7 +280,8 @@ class QuestionFollowToggleView(APIView):
 
 
 class QuestionRevisionsView(APIView):
-    permission_classes = [AllowAny]
+    authentication_classes = [SignedTokenAuthentication]
+    permission_classes = [IsActiveAppUser]
 
     def get(self, request, question_id: int):
         revs = PostRevision.objects.filter(question_id=question_id).select_related("edited_by")
@@ -492,7 +506,8 @@ class AnswerAcceptView(APIView):
 
 
 class AnswerRevisionsView(APIView):
-    permission_classes = [AllowAny]
+    authentication_classes = [SignedTokenAuthentication]
+    permission_classes = [IsActiveAppUser]
 
     def get(self, request, answer_id: int):
         revs = PostRevision.objects.filter(answer_id=answer_id).select_related("edited_by")
