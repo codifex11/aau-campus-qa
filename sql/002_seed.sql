@@ -37,5 +37,6 @@ VALUES
     ('LabManual'),
     ('Grading'),
     ('Portal'),
-    ('Scholarship')
+    ('Scholarship'),
+    ('Other')
 ON CONFLICT (tag_name) DO NOTHING;

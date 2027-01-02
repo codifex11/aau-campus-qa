@@ -2,7 +2,6 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -138,7 +137,8 @@ class AnswerVerifyView(APIView):
 class AnswerVerificationHistoryView(APIView):
     """GET: Full verification check history for an answer (FR-28)."""
 
-    permission_classes = [AllowAny]
+    authentication_classes = [SignedTokenAuthentication]
+    permission_classes = [IsActiveAppUser]
 
     def get(self, request, answer_id: int):
         records = (

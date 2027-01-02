@@ -21,8 +21,9 @@ ALLOWED_RESOURCE_TYPES = {
     "image/webp": ".webp",
     "text/plain": ".txt",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
 }
-ALLOWED_RESOURCE_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".docx"}
+ALLOWED_RESOURCE_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".docx", ".pptx"}
 MAX_RESOURCE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
@@ -38,7 +39,7 @@ def validate_and_save_resource(uploaded_file) -> str:
         save_ext = ".jpg" if ext == ".jpeg" else ext
     else:
         raise serializers.ValidationError(
-            "Allowed formats: PDF, PNG, JPEG, WebP, DOCX, or TXT."
+            "Allowed formats: PDF, PNG, JPEG, WebP, DOCX, PPTX, or TXT."
         )
 
     if uploaded_file.size > MAX_RESOURCE_BYTES:

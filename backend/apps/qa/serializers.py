@@ -142,6 +142,7 @@ class QuestionListSerializer(serializers.ModelSerializer):
     tags = serializers.SerializerMethodField()
     answer_count = serializers.IntegerField(read_only=True, default=0)
     has_accepted = serializers.BooleanField(read_only=True, default=False)
+    has_verified = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = Question
@@ -164,6 +165,7 @@ class QuestionListSerializer(serializers.ModelSerializer):
             "author",
             "answer_count",
             "has_accepted",
+            "has_verified",
         ]
 
     def get_author(self, obj: Question):

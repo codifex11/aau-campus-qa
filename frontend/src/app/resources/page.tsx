@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { FileInput } from "@/components/FileInput";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -87,7 +88,7 @@ export default function ResourcesPage() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("Please attach a PDF, DOCX, PNG, JPEG, WebP, or TXT file (≤5 MB).");
+      setError("Please attach a PDF, DOCX, PPTX, PNG, JPEG, WebP, or TXT file (≤5 MB).");
       return;
     }
     setBusy(true);
@@ -155,7 +156,7 @@ export default function ResourcesPage() {
                 {isAm ? "የኮርስ መርጃዎች እና ፈተናዎች" : "Course Resource & Past-Exam Repository"}
               </h1>
               <p className="field-hint">
-                PDF, DOCX, PNG, JPEG, WebP, or TXT (≤5 MB) with version history &amp; staff verification.
+                PDF, DOCX, PPTX, PNG, JPEG, WebP, or TXT (≤5 MB) with version history &amp; staff verification.
               </p>
             </div>
             {user && (
@@ -275,14 +276,14 @@ export default function ResourcesPage() {
                 </div>
               </div>
               <div className="field-group">
-                <label className="field-label" htmlFor="res-file">File (PDF/DOCX/Image/TXT ≤5 MB) *</label>
-                <input
+                <label className="field-label" htmlFor="res-file">File (PDF/DOCX/PPTX/Image/TXT ≤5 MB) *</label>
+                <FileInput
                   id="res-file"
-                  type="file"
+                  file={file}
+                  onPick={setFile}
                   className="text-input"
                   required
-                  accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.txt"
                 />
               </div>
               <button type="submit" className="btn btn-primary" disabled={busy}>

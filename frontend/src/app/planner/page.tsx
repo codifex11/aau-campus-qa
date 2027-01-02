@@ -44,17 +44,29 @@ export default function PlannerPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [cardError, setCardError] = useState<{ id: number; message: string } | null>(null);
   const [newCourseId, setNewCourseId] = useState("");
   const [newPrereqId, setNewPrereqId] = useState("");
 
   const loadPlanner = useCallback(async () => {
     setLoading(true);
+    setError(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const res = await apiRequest<PlannerData>("/planner/?curriculum_version=2026");
+      const res = await apiRequest<PlannerData>("/planner/?curriculum_version=2026", { signal: controller.signal });
       setData(res);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load planner.");
+      setError(
+        controller.signal.aborted
+          ? "The server did not answer within 20 seconds. Check your connection and try again."
+          : err instanceof ApiError
+          ? `${err.message} (error ${err.status})`
+          : "Could not reach the server."
+      );
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   }, []);
@@ -64,17 +76,28 @@ export default function PlannerPage() {
   }, [loadPlanner]);
 
   const setCourseStatus = async (courseId: number, planStatus: "COMPLETED" | "PLANNED" | "CLEAR") => {
+    setSavingId(courseId);
+    setCardError(null);
     setError(null);
     setNotice(null);
     try {
       const res = await apiRequest<{ warning: string | null }>(`/planner/courses/${courseId}/`, {
         method: "POST",
         body: JSON.stringify({ plan_status: planStatus }),
+        signal: AbortSignal.timeout(20000),
       });
-      if (res.warning) setNotice(res.warning);
+      if (res.warning) setCardError({ id: courseId, message: res.warning });
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update course plan.");
+      setCardError({
+        id: courseId,
+        message:
+          err instanceof ApiError
+            ? `Not saved: ${err.message} (error ${err.status})`
+            : "Not saved: the server did not answer. Try again.",
+      });
+    } finally {
+      setSavingId(null);
     }
   };
 
@@ -130,8 +153,14 @@ export default function PlannerPage() {
               </div>
             )}
 
-            {loading || !data ? (
-              <div className="alert alert-info">Loading prerequisite graph…</div>
+            {!data ? (
+              loading ? (
+                <div className="alert alert-info">Loading prerequisite graph…</div>
+              ) : (
+                <button type="button" className="btn btn-primary" onClick={() => void loadPlanner()}>
+                  Try again
+                </button>
+              )
             ) : (
               <>
                 <div className="stat-grid">
@@ -198,11 +227,18 @@ export default function PlannerPage() {
                                 ? ` · Drop warning (affects): ${c.affected_if_dropped.join(", ")}`
                                 : ""}
                             </p>
+                            {savingId === c.course_id && (
+                              <p className="field-hint" role="status">Saving…</p>
+                            )}
+                            {cardError?.id === c.course_id && (
+                              <div className="alert alert-info" role="alert">{cardError.message}</div>
+                            )}
                             {user && (
                               <div className="table-actions">
                                 <button
                                   type="button"
                                   className={`btn btn-sm ${c.plan_status === "COMPLETED" ? "btn-primary" : "btn-secondary"}`}
+                                  disabled={savingId !== null}
                                   onClick={() => setCourseStatus(c.course_id, "COMPLETED")}
                                 >
                                   Completed
@@ -210,6 +246,7 @@ export default function PlannerPage() {
                                 <button
                                   type="button"
                                   className={`btn btn-sm ${c.plan_status === "PLANNED" ? "btn-primary" : "btn-secondary"}`}
+                                  disabled={savingId !== null}
                                   onClick={() => setCourseStatus(c.course_id, "PLANNED")}
                                 >
                                   Plan next
@@ -218,7 +255,8 @@ export default function PlannerPage() {
                                   <button
                                     type="button"
                                     className="btn btn-secondary btn-sm"
-                                    onClick={() => setCourseStatus(c.course_id, "CLEAR")}
+                                    disabled={savingId !== null}
+                                  onClick={() => setCourseStatus(c.course_id, "CLEAR")}
                                   >
                                     Clear
                                   </button>

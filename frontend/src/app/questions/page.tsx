@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { QuestionCard, type QuestionSummary } from "@/components/QuestionCard";
+import { Pager } from "@/components/Pager";
 import { SiteHeader } from "@/components/SiteHeader";
-import { apiRequest } from "@/lib/api";
+import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { withOther } from "@/lib/tags";
+import { clearReturning, restoreList, saveList } from "@/lib/listMemory";
 
 interface Course {
   course_id: number;
@@ -18,24 +22,6 @@ interface Tag {
   tag_name: string;
 }
 
-interface QuestionSummary {
-  question_id: number;
-  title: string;
-  body_markdown: string;
-  is_anonymous: boolean;
-  date_posted: string;
-  department_code: string;
-  course_code: string | null;
-  tags: string[];
-  answer_count: number;
-  has_accepted: boolean;
-  author: {
-    full_name: string;
-    role: string;
-    is_anonymous_masked: boolean;
-  };
-}
-
 interface SearchResponse {
   count: number;
   mode?: string;
@@ -43,8 +29,10 @@ interface SearchResponse {
   results: QuestionSummary[];
 }
 
+const PAGE_SIZE = 20;
+
 export default function QuestionsPage() {
-  const { locale, user } = useAuth();
+  const { locale } = useAuth();
   const isAm = locale === "am";
 
   const [questions, setQuestions] = useState<QuestionSummary[]>([]);
@@ -52,10 +40,13 @@ export default function QuestionsPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
 
-  const [query, setQuery] = useState("");
-  const [courseFilter, setCourseFilter] = useState("");
-  const [tagFilter, setTagFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [restored] = useState(restoreList);
+  const pendingRestore = useRef(restored);
+  const [query, setQuery] = useState(restored?.query ?? "");
+  const [courseFilter, setCourseFilter] = useState(restored?.course ?? "");
+  const [tagFilter, setTagFilter] = useState(restored?.tag ?? "");
+  const [statusFilter, setStatusFilter] = useState(restored?.status ?? "all");
+  const [page, setPage] = useState(restored?.page ?? 1);
   const [searchMeta, setSearchMeta] = useState<{ mode: string; latencyMs: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [pinnedNotices, setPinnedNotices] = useState<
@@ -72,6 +63,17 @@ export default function QuestionsPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => clearReturning, []);
+
+  // Read after mount: during a client-side navigation the address bar updates late.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q && !pendingRestore.current) {
+      setQuery(q);
+      setPage(1);
+    }
+  }, []);
+
   const fetchQuestions = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
@@ -82,6 +84,7 @@ export default function QuestionsPage() {
 
       if (query.trim()) {
         params.set("q", query.trim());
+        params.set("limit", "100");
         const data = await apiRequest<SearchResponse>(`/search/?${params.toString()}`, { signal });
         setQuestions(data.results);
         setTotalCount(data.count);
@@ -91,6 +94,7 @@ export default function QuestionsPage() {
             : null
         );
       } else {
+        params.set("page", String(page));
         const data = await apiRequest<SearchResponse>(`/questions/?${params.toString()}`, { signal });
         setQuestions(data.results);
         setTotalCount(data.count);
@@ -98,13 +102,18 @@ export default function QuestionsPage() {
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
+      // The list shrank and this page no longer exists.
+      if (err instanceof ApiError && err.status === 404 && page > 1) {
+        setPage(1);
+        return;
+      }
       setQuestions([]);
       setTotalCount(0);
       setSearchMeta(null);
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [query, courseFilter, tagFilter, statusFilter]);
+  }, [query, courseFilter, tagFilter, statusFilter, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,6 +126,34 @@ export default function QuestionsPage() {
       controller.abort();
     };
   }, [fetchQuestions, query]);
+
+  useEffect(() => {
+    const restore = pendingRestore.current;
+    if (!loading && restore) {
+      pendingRestore.current = null;
+      requestAnimationFrame(() => window.scrollTo(0, restore.scrollY));
+    }
+  }, [loading]);
+
+  const remember = () =>
+    saveList({
+      query,
+      course: courseFilter,
+      tag: tagFilter,
+      status: statusFilter,
+      page,
+      scrollY: window.scrollY,
+    });
+
+  // Search returns up to 100 ranked results at once; the list is paged by the server.
+  const isSearch = Boolean(query.trim());
+  const pageCount = Math.ceil(totalCount / PAGE_SIZE);
+  const visible = isSearch ? questions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : questions;
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <>
@@ -135,7 +172,7 @@ export default function QuestionsPage() {
                   : "Browse and filter by course, procedure tag, or answer status."}
               </p>
             </div>
-            <Link href={user ? "/questions/ask" : "/login"} className="btn btn-primary">
+            <Link href="/questions/ask" className="btn btn-primary">
               {isAm ? "ጥያቄ ጠይቅ" : "Ask a question"}
             </Link>
           </div>
@@ -171,13 +208,19 @@ export default function QuestionsPage() {
                 aria-label={isAm ? "ጥያቄ ፈልግ" : "Search questions"}
                 placeholder={isAm ? "ጥያቄዎችን ይፈልጉ…" : "Search questions…"}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
               />
               <select
                 className="select-input"
                 aria-label={isAm ? "ኮርስ" : "Course"}
                 value={courseFilter}
-                onChange={(e) => setCourseFilter(e.target.value)}
+                onChange={(e) => {
+                  setCourseFilter(e.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="">{isAm ? "ሁሉም ኮርሶች" : "All courses"}</option>
                 {courses.map((c) => (
@@ -190,10 +233,13 @@ export default function QuestionsPage() {
                 className="select-input"
                 aria-label={isAm ? "መለያ" : "Tag"}
                 value={tagFilter}
-                onChange={(e) => setTagFilter(e.target.value)}
+                onChange={(e) => {
+                  setTagFilter(e.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="">{isAm ? "ሁሉም መለያዎች" : "All tags"}</option>
-                {tags.map((t) => (
+                {withOther(tags).map((t) => (
                   <option key={t.tag_id} value={t.tag_name}>
                     #{t.tag_name}
                   </option>
@@ -203,7 +249,10 @@ export default function QuestionsPage() {
                 className="select-input"
                 aria-label={isAm ? "ሁኔታ" : "Status"}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="all">{isAm ? "ሁሉም ሁኔታዎች" : "All statuses"}</option>
                 <option value="verified">{isAm ? "የተረጋገጠ መልስ" : "Verified answer"}</option>
@@ -239,46 +288,19 @@ export default function QuestionsPage() {
                   ? "የመጀመሪያውን ጥያቄ በመጠየቅ ውይይቱን ይጀምሩ።"
                   : "Be the first to start a helpful thread for the School of Information Science."}
               </p>
-              <Link href={user ? "/questions/ask" : "/register"} className="btn btn-primary">
+              <Link href="/questions/ask" className="btn btn-primary">
                 {isAm ? "ጥያቄ ጠይቅ" : "Ask the first question"}
               </Link>
             </div>
           ) : (
             <div className="question-list">
-              {questions.map((q) => (
-                <Link key={q.question_id} href={`/questions/${q.question_id}`} className="question-card">
-                  <div className="meta-row">
-                    <span className="badge-pill">{q.department_code}</span>
-                    {q.course_code && <span className="badge-pill">{q.course_code}</span>}
-                    {q.has_accepted && (
-                      <span className="badge-accepted">
-                        {isAm ? "ተቀባይነት ያለው መልስ" : "Accepted"}
-                      </span>
-                    )}
-                    <span>
-                      {q.answer_count} {isAm ? "መልሶች" : q.answer_count === 1 ? "answer" : "answers"}
-                    </span>
-                  </div>
-
-                  <h2 className="question-card-title">{q.title}</h2>
-                  <p className="question-card-excerpt">{q.body_markdown}</p>
-
-                  <div className="meta-row" style={{ justifyContent: "space-between" }}>
-                    <div className="tag-chip-row">
-                      {q.tags.map((tagName) => (
-                        <span key={tagName} className="tag-chip">
-                          #{tagName}
-                        </span>
-                      ))}
-                    </div>
-                    <span>
-                      {q.author.full_name} · {new Date(q.date_posted).toLocaleDateString()}
-                    </span>
-                  </div>
-                </Link>
+              {visible.map((q) => (
+                <QuestionCard key={q.question_id} question={q} isAm={isAm} onOpen={remember} />
               ))}
             </div>
           )}
+
+          {!loading && <Pager page={page} pageCount={pageCount} isAm={isAm} onChange={goToPage} />}
         </div>
       </main>
     </>

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { FileInput } from "@/components/FileInput";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ApiError, apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { withOther } from "@/lib/tags";
 
 interface Department {
   department_id: number;
@@ -54,7 +56,7 @@ export default function AskQuestionPage() {
       if (list.length > 0) setDepartmentId(String(list[0].department_id));
     }).catch(() => {});
     apiRequest<Course[]>("/courses/?department=IS").then(setCourses).catch(() => {});
-    apiRequest<Tag[]>("/tags/").then(setAvailableTags).catch(() => {});
+    apiRequest<Tag[]>("/tags/").then((list) => setAvailableTags(withOther(list))).catch(() => {});
   }, []);
 
   // FR-17 / FRM-03: Real-time top-3 similar question check after 15 chars typed
@@ -298,11 +300,11 @@ export default function AskQuestionPage() {
                   <label className="field-label" htmlFor="q-attachment">
                     {isAm ? "ምስል / ዲያግራም (PNG, JPG, WebP · ≤2 MB)" : "Diagram image (optional · PNG, JPEG, WebP · max 2 MB)"}
                   </label>
-                  <input
+                  <FileInput
                     id="q-attachment"
-                    type="file"
+                    file={attachment}
+                    onPick={setAttachment}
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => setAttachment(e.target.files?.[0] ?? null)}
                   />
                 </div>
 

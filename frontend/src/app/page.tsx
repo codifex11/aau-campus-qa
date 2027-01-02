@@ -1,232 +1,85 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
+import { QuestionCard, type QuestionSummary } from "@/components/QuestionCard";
 import { SiteHeader } from "@/components/SiteHeader";
+import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { dictionaries } from "@/lib/i18n";
 
 export default function HomePage() {
-  const { locale, user } = useAuth();
+  const { locale } = useAuth();
   const isAm = locale === "am";
-  const t = dictionaries[locale];
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<QuestionSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const hubCards = [
-    {
-      href: "/experiences",
-      title: isAm ? "የልምድ ማከማቻ" : "Experience Bank",
-      body: isAm
-        ? "ከቀድሞ ተማሪዎች የጥናት እና የፈተና ምክሮች።"
-        : "Senior tips on exams, labs, and capstone projects organized by course.",
-      cta: isAm ? "ክፈት →" : "Explore →",
-    },
-    {
-      href: "/resources",
-      title: isAm ? "የኮርስ መርጃዎች" : "Course Resources",
-      body: isAm
-        ? "በሰራተኞች የተረጋገጡ ፈተናዎች እና ማኑዋሎች።"
-        : "Verified past exams, lab manuals, syllabi, and versioned study notes.",
-      cta: isAm ? "ክፈት →" : "Browse →",
-    },
-    {
-      href: "/forms",
-      title: isAm ? "መመሪያ ቅጾች" : "Guided Forms & QR",
-      body: isAm
-        ? "በQR ኮድ የሚረጋገጡ ቅጾች።"
-        : "Standardized Add/Drop and Clearance slips with instant QR verification.",
-      cta: isAm ? "ክፈት →" : "Prepare →",
-    },
-    {
-      href: "/deadlines",
-      title: isAm ? "ቀነ-ገደቦች" : "Academic Deadlines",
-      body: isAm
-        ? "የውስጥ እና የቴሌግራም ማስታወሻዎች።"
-        : "Registration, Add/Drop, and exam dates with in-app and Telegram reminders.",
-      cta: isAm ? "ክፈት →" : "View dates →",
-    },
-    {
-      href: "/planner",
-      title: isAm ? "ቅድመ-ሁኔታ እቅድ" : "Prerequisite Planner",
-      body: isAm
-        ? "የኮርስ ትስስር እና የመጣል ማስጠንቀቂያ።"
-        : "Tiered prerequisite map with missing-course checks and drop impact alerts.",
-      cta: isAm ? "ክፈት →" : "Plan semester →",
-    },
-    {
-      href: "/notices",
-      title: isAm ? "ይፋዊ ማስታወቂያዎች" : "Official Notices",
-      body: isAm
-        ? "በክፍሉ የተሰኩ ወቅታዊ መመሪያዎች።"
-        : "Pinned procedural announcements and guides maintained by AAU staff.",
-      cta: isAm ? "ክፈት →" : "Read notices →",
-    },
-  ];
+  useEffect(() => {
+    apiRequest<{ results: QuestionSummary[] }>("/questions/")
+      .then((data) => setRecent(data.results.slice(0, 5)))
+      .catch(() => setFailed(true));
+  }, []);
 
-  const footerLinks = [
-    {
-      title: isAm ? "መድረክ" : "Forum",
-      items: [
-        { label: isAm ? "ጥያቄዎች" : "Questions", href: "/questions" },
-        { label: isAm ? "ጥያቄ ጠይቅ" : "Ask a question", href: "/questions/ask" },
-        { label: isAm ? "ማስታወቂያዎች" : "Official Notices", href: "/notices" },
-        { label: isAm ? "የልምድ ማከማቻ" : "Experience Bank", href: "/experiences" },
-      ],
-    },
-    {
-      title: isAm ? "ትምህርት" : "Academics",
-      items: [
-        { label: isAm ? "የኮርስ መርጃዎች" : "Course Resources", href: "/resources" },
-        { label: isAm ? "መመሪያ ቅጾች" : "Guided Forms", href: "/forms" },
-        { label: isAm ? "ቀነ-ገደቦች" : "Deadlines", href: "/deadlines" },
-        { label: isAm ? "ቅድመ-ሁኔታዎች" : "Prerequisites", href: "/planner" },
-      ],
-    },
-    {
-      title: isAm ? "መለያ" : "Account",
-      items: [
-        { label: isAm ? "በAAU ኢሜይል ይመዝገቡ" : "Sign up with AAU email", href: "/register" },
-        { label: isAm ? "ግባ" : "Sign in", href: "/login" },
-        { label: isAm ? "መገለጫ" : "Profile", href: "/profile" },
-        { label: isAm ? "ቅንብሮች" : "Settings & Telegram", href: "/settings" },
-      ],
-    },
-  ];
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    router.push(q ? `/questions?q=${encodeURIComponent(q)}` : "/questions");
+  };
 
   return (
     <>
       <SiteHeader />
+      <main className="page-shell">
+        <div className="container">
+          <h1 className="page-title">{isAm ? "ምን ማወቅ ይፈልጋሉ?" : "What do you need to know?"}</h1>
+          <p className="page-subtitle">
+            {isAm ? "ከመጠየቅዎ በፊት ይፈልጉ።" : "Search first, then ask. English and Amharic both work."}
+          </p>
+          <form className="home-search" role="search" onSubmit={search}>
+            <input
+              type="search"
+              className="text-input"
+              aria-label={isAm ? "ጥያቄ ፈልግ" : "Search questions"}
+              placeholder={isAm ? "ጥያቄዎችን ይፈልጉ…" : "Search questions…"}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary">
+              {isAm ? "ፈልግ" : "Search"}
+            </button>
+          </form>
 
-      <main>
-        {/* Tile 1: Clean Pure White Hero */}
-        <section className="tile tile-light">
-          <div className="container">
-            <p className="tile-eyebrow">{t.hero.eyebrow}</p>
-            <h1 className="tile-hero-title">{t.hero.title}</h1>
-            <p className="tile-lead">{t.hero.subtitle}</p>
-            <div className="tile-cta-row" style={{ marginBlockEnd: 0 }}>
-              <Link href="/questions" className="btn btn-primary">
-                {t.hero.primaryCta}
-              </Link>
-              <Link href={user ? "/questions/ask" : "/register"} className="btn btn-secondary">
-                {user
-                  ? isAm
-                    ? "ጥያቄ ጠይቅ"
-                    : "Ask a question"
-                  : isAm
-                  ? "በAAU ኢሜይል ይመዝገቡ"
-                  : "Sign up with AAU email"}
-              </Link>
-            </div>
+          <div className="home-heading">
+            <h2 className="guide-title">{isAm ? "የቅርብ ጊዜ ጥያቄዎች" : "Recent questions"}</h2>
+            <Link href="/questions" className="text-link-coral">
+              {isAm ? "ሁሉንም ይመልከቱ" : "See all"}
+            </Link>
           </div>
-        </section>
 
-        {/* Tile 2: Dark Tile 1 (#272729) — Verified Guidance */}
-        <section className="tile tile-dark-1">
-          <div className="container">
-            <p className="tile-eyebrow">{t.features.items[0].tag}</p>
-            <h2 className="tile-title">{t.features.items[0].title}</h2>
-            <p className="tile-lead-airy">{t.features.items[0].body}</p>
-            <div className="tile-cta-row" style={{ marginBlockEnd: 0 }}>
-              <Link href="/questions" className="btn btn-primary">
-                {isAm ? "መልሶችን ይመልከቱ" : "Browse answers"}
-              </Link>
-              <Link href="/notices" className="text-link-on-dark">
-                {isAm ? "ይፋዊ ማስታወቂያዎች ›" : "Official notices ›"}
-              </Link>
+          {failed ? (
+            <div className="alert alert-error" role="alert">
+              {isAm ? "ጥያቄዎችን መጫን አልተቻለም። ገጹን ያድሱ።" : "Couldn’t load questions. Refresh the page."}
             </div>
-          </div>
-        </section>
-
-        {/* Tile 3: Parchment (#f5f5f7) — Bilingual Search */}
-        <section className="tile tile-parchment">
-          <div className="container">
-            <p className="tile-eyebrow">{t.features.items[1].tag}</p>
-            <h2 className="tile-title">{t.features.items[1].title}</h2>
-            <p className="tile-lead-airy">{t.features.items[1].body}</p>
-            <div className="tile-cta-row" style={{ marginBlockEnd: 0 }}>
-              <Link href="/questions" className="btn btn-primary">
-                {isAm ? "በአማርኛ እና እንግሊዝኛ ፈልግ" : "Search bilingual FAQs"}
+          ) : recent === null ? (
+            <div className="alert alert-info">{isAm ? "በመጫን ላይ…" : "Loading questions…"}</div>
+          ) : recent.length === 0 ? (
+            <p>
+              <Link href="/questions/ask" className="btn btn-primary">
+                {isAm ? "የመጀመሪያውን ጥያቄ ጠይቅ" : "Ask the first question"}
               </Link>
-              <Link href="/questions/ask" className="btn btn-secondary">
-                {isAm ? "ጥያቄ ጠይቅ" : "Ask a question"}
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Tile 4: Dark Tile 2 (#2a2a2c) — Fair Reputation */}
-        <section className="tile tile-dark-2">
-          <div className="container">
-            <p className="tile-eyebrow">{t.features.items[2].tag}</p>
-            <h2 className="tile-title">{t.features.items[2].title}</h2>
-            <p className="tile-lead-airy">{t.features.items[2].body}</p>
-            <div className="tile-cta-row" style={{ marginBlockEnd: 0 }}>
-              <Link href="/profile" className="btn btn-primary">
-                {isAm ? "የዝና መገለጫ" : "View reputation"}
-              </Link>
-              <Link href="/hub" className="text-link-on-dark">
-                {isAm ? "የካምፓስ ማዕከል ›" : "Open Academic Hub ›"}
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Tile 5: Pure White Utility Card Grid */}
-        <section className="tile tile-light">
-          <div className="container-wide">
-            <p className="tile-eyebrow">{isAm ? "የካምፓስ ማዕከል" : "ACADEMIC HUB"}</p>
-            <h2 className="tile-title" style={{ marginBlockEnd: 32 }}>
-              {isAm ? "ሁሉም የካምፓስ መሳሪያዎች" : "Everything for the semester."}
-            </h2>
-            <div className="utility-grid">
-              {hubCards.map((card) => (
-                <article key={card.href} className="store-utility-card">
-                  <div>
-                    <h3>{card.title}</h3>
-                    <p style={{ marginBlockStart: 8 }}>{card.body}</p>
-                  </div>
-                  <div>
-                    <Link href={card.href} className="text-link-coral">
-                      {card.cta}
-                    </Link>
-                  </div>
-                </article>
+            </p>
+          ) : (
+            <div className="question-list">
+              {recent.map((q) => (
+                <QuestionCard key={q.question_id} question={q} isAm={isAm} />
               ))}
             </div>
-          </div>
-        </section>
-      </main>
-
-      {/* Footer — Parchment #f5f5f7 */}
-      <footer className="site-footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div>
-              <div className="footer-brand">{t.brand}</div>
-              <p className="footer-desc">{t.footer.description}</p>
-            </div>
-            {footerLinks.map((col) => (
-              <div key={col.title}>
-                <h3 className="footer-col-title">{col.title}</h3>
-                <ul className="footer-list">
-                  {col.items.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} style={{ color: "inherit", textDecoration: "none" }}>
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <div className="footer-bottom">
-            {isAm
-              ? "አዲስ አበባ ዩኒቨርሲቲ · የኢንፎርሜሽን ሳይንስ ትምህርት ቤት"
-              : "Addis Ababa University · School of Information Science"}
-          </div>
+          )}
         </div>
-      </footer>
+      </main>
     </>
   );
 }

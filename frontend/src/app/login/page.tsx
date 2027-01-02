@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PasswordToggleIcon } from "@/components/PasswordToggleIcon";
+import { GuideButton } from "@/components/Guide";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ApiError, apiRequest } from "@/lib/api";
 import { type AppUser, useAuth } from "@/lib/auth";
+import { safeNext } from "@/lib/routes";
 
 export default function LoginPage() {
   const { locale, setSession } = useAuth();
@@ -43,7 +45,8 @@ export default function LoginPage() {
         body: JSON.stringify({ email: cleanEmail, password, remember_me: rememberMe }),
       });
       setSession(res.user);
-      router.push(res.user.role === "SYSTEM_ADMIN" ? "/admin/users" : "/questions");
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+      router.push(next ?? (res.user.role === "SYSTEM_ADMIN" ? "/admin/users" : "/questions"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to sign in.");
     } finally {
@@ -192,7 +195,7 @@ export default function LoginPage() {
                   autoCapitalize="none"
                   spellCheck={false}
                   enterKeyHint="next"
-                  placeholder="name@aau.edu.et"
+                  placeholder="Your AAU email (@aau.edu.et)"
                   required
                   className="text-input"
                   value={email}
@@ -261,6 +264,7 @@ export default function LoginPage() {
                     {isAm ? "በAAU ኢሜይል ይቀላቀሉ" : "Sign up with your AAU email"}
                   </Link>
                 </span>
+                <GuideButton className="auth-inline-link" label={isAm ? "እንዴት ነው የሚሠራው?" : "How it works"} />
               </div>
             </form>
           )}
@@ -278,7 +282,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   spellCheck={false}
                   enterKeyHint="done"
-                  placeholder="name@aau.edu.et"
+                  placeholder="Your AAU email (@aau.edu.et)"
                   required
                   className="text-input"
                   value={email}

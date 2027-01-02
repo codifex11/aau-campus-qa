@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { isPublicPath } from "@/lib/routes";
+
 const AUTH_COOKIE_NAME = "campus_qa_session";
-const PUBLIC_PATHS = new Set(["/register", "/login"]);
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (PUBLIC_PATHS.has(pathname)) {
+  if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
@@ -13,7 +14,7 @@ export function middleware(request: NextRequest) {
   if (!hasSessionCookie) {
     const url = request.nextUrl.clone();
     url.pathname = "/register";
-    url.search = "";
+    url.search = `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
 
@@ -22,6 +23,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/|media/|_next/|manifest\\.webmanifest|sw\\.js|icon\\.svg|robots\\.txt|favicon\\.ico).*)",
+    "/((?!api/|media/|_next/|manifest\\.webmanifest|sw\\.js|icon\\.svg|robots\\.txt|guide\\.mp4|guide\\.jpg|favicon\\.ico).*)",
   ],
 };
